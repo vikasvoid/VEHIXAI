@@ -26,12 +26,17 @@ class EnsembleDiagnoser:
         rf_probs = self.rf.predict_proba(F)
         xgb_probs = self.xgb.predict_proba(F)
 
-        # Align XGBoost probability columns with Random Forest classes.
-        xgb_classes = self.xgb.model.classes_
+        # Map by original labels; XGBoost internally trains on encoded labels.
+        xgb_classes = self.xgb.classes_
         aligned_xgb = np.zeros_like(rf_probs)
 
         for i, class_label in enumerate(xgb_classes):
-            position = np.where(self.classes_ == class_label)[0][0]
+            positions = np.flatnonzero(self.classes_ == class_label)
+            if not len(positions):
+                raise ValueError(
+                    f"XGBoost class {class_label!r} is missing from Random Forest classes"
+                )
+            position = int(positions[0])
             aligned_xgb[:, position] = xgb_probs[:, i]
 
         return soft_vote(
@@ -56,7 +61,7 @@ def compare_accuracy(F_train, y_train, F_test, y_test):
         "Random Forest": accuracy_score(y_test, rf.predict(F_test)),
         "XGBoost": accuracy_score(
             y_test,
-            xgb_model.model.predict(F_test)
+            xgb_model.predict(F_test)
         ),
         "Ensemble": accuracy_score(
             y_test,
