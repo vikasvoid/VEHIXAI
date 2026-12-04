@@ -1,21 +1,17 @@
 import numpy as np
-from sklearn.datasets import make_classification
 from sklearn.model_selection import train_test_split
 
+from src.vehixai.data import make_dataset
 from src.vehixai.ensemble import (
     EnsembleDiagnoser,
     compare_accuracy
 )
+from src.vehixai.features import extract_all
 
 
 def get_data():
-    X, y = make_classification(
-        n_samples=200,
-        n_features=5,
-        n_informative=3,
-        n_redundant=0,
-        random_state=42
-    )
+    windows, y = make_dataset(n_healthy=30, n_fault=12, seed=42)
+    X = extract_all(windows)
 
     return train_test_split(
         X, y, test_size=0.2, random_state=42
@@ -41,8 +37,22 @@ def test_ensemble_probabilities():
 
     probabilities = model.predict_proba(X_test)
 
-    assert probabilities.shape == (len(X_test), 2)
+    assert probabilities.shape == (len(X_test), 4)
     assert np.allclose(probabilities.sum(axis=1), 1)
+
+
+def test_ensemble_aligns_probabilities_to_rf_class_order():
+    X_train, X_test, y_train, _ = get_data()
+    model = EnsembleDiagnoser().fit(X_train, y_train)
+
+    original_xgb_probs = model.xgb.predict_proba(X_test)
+    original_ensemble_probs = model.predict_proba(X_test)
+    original_classes = model.xgb.classes_.copy()
+
+    model.xgb.classes_ = original_classes[::-1]
+    model.xgb.predict_proba = lambda F: original_xgb_probs[:, ::-1]
+
+    assert np.allclose(model.predict_proba(X_test), original_ensemble_probs)
 
 
 def test_compare_accuracy():
