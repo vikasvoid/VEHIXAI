@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEHIXAI — explainable vehicle health management</title>
+<meta name="description" content="VEHIXAI reads four vehicle sensors, catches faults early, explains why, and recommends what to do next.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="is-loading">
+
+<div id="loader" aria-live="polite">
+  <div class="loader-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" class="trk"/><circle cx="60" cy="60" r="54" class="bar" id="loaderBar"/></svg><b id="loaderNum">0</b></div>
+  <p>Waking up the model</p>
+</div>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="progress" id="progress"></div>
+<div class="cursor" id="cursor" aria-hidden="true"><i></i><b></b></div>
+<div class="toast" id="toast" role="status"></div>
+
+<header class="nav">
+  <a class="logo" href="#hero" aria-label="VEHIXAI home">VEHIXAI</a>
+  <nav aria-label="Sections">
+    <a href="#sense">Sense</a>
+    <a href="#pipeline">Pipeline</a>
+    <a href="#diagnose">Diagnose</a>
+    <a href="#predict">Predict</a>
+    <a href="#decide">Decide</a>
+    <a href="#proof">Proof</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- HERO -->
+<section id="hero" class="hero" data-key="hero">
+  <h1 class="mega" id="megaTitle" aria-label="VEHIXAI">VEHIXAI</h1>
+  <p class="hero-sub">Your vehicle's early-warning system.</p>
+  <p class="hero-lede">Four sensors in. A fault caught before it fails, explained in plain terms, with a clear next step out.</p>
+  <div class="scrollcue"><span>Scroll to open the machine</span><i></i></div>
+  <aside class="live" id="heroLive" aria-label="Live reading">
+    <span class="dot" id="liveDot"></span>
+    <div><small>Live reading</small><b id="liveVhi">--</b><em id="liveState">connecting</em></div>
+  </aside>
+</section>
+
+<!-- SENSE -->
+<section id="sense" class="scene" data-key="sense">
+  <div class="bigword" data-speed="-30" aria-hidden="true">listen</div>
+  <div class="col col-left">
+    <h2>Four sensors. 400 readings per sensor every two seconds.</h2>
+<p class="lead" id="senseLead">Vibration, temperature, voltage and current streams each provide 200 readings per second. VEHIXAI filters unwanted noise using a Kalman filter. It then extracts 15 numerical features from each two-second window for further analysis.</p>
+<div class="scope panel" id="scopePanelA">
+      <div class="scope-head"><span>Raw sensor window</span><button class="btn ghost" data-action="reseed">New reading</button></div>
+      <div class="scope-grid" id="scopeA"></div>
+      <p class="note">Dotted line is what a healthy vehicle looks like. Pick a fault further down and watch these traces move.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PIPELINE (horizontal scroll) -->
+<section id="pipeline" class="pipe" data-key="pipeline">
+  <div class="pipe-pin">
+    <h2 class="pipe-title">Seven layers between a noisy signal and a decision.</h2>
+    <div class="pipe-track" id="pipeTrack">
+      <article class="layer"><span class="ln">L1</span><h3>Sense</h3><p>Vibration, temperature, voltage and current sampled at 200 Hz.</p></article>
+      <article class="layer"><span class="ln">L2</span><h3>Clean</h3><p>A Kalman filter strips sensor noise without smearing real changes.</p></article>
+      <article class="layer"><span class="ln">L3</span><h3>Describe</h3><p>FFT, wavelets and statistics turn each window into 15 features.</p></article>
+      <article class="layer"><span class="ln">L4</span><h3>Detect</h3><p>An Isolation Forest, trained on healthy data only, flags anything unusual.</p></article>
+      <article class="layer"><span class="ln">L5</span><h3>Diagnose</h3><p>A Random Forest names the fault and shows which features drove the call.</p></article>
+      <article class="layer"><span class="ln">L6</span><h3>Predict</h3><p>A 0 to 100 health index, plus remaining useful life with an uncertainty range.</p></article>
+      <article class="layer"><span class="ln">L7</span><h3>Decide</h3><p>Risk = failure chance × severity × (1 − detectability) picks the action.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- DIAGNOSE -->
+<section id="diagnose" class="scene" data-key="diagnose">
+  <div class="bigword" data-speed="-40" aria-hidden="true">break it</div>
+  <div class="col col-left wide">
+    <h2>Break something. Watch it notice.</h2>
+    <p class="lead">Choose a fault and how bad it is. The real VEHIXAI model reads a fresh simulated sensor window, and the machine on the right shows where it hurts.</p>
+
+    <div class="panel console" id="console">
+      <div class="chips" role="radiogroup" aria-label="Health state" id="chips">
+        <button class="chip on" role="radio" aria-checked="true" data-state="0"><i style="--c:var(--green)"></i>Healthy</button>
+        <button class="chip" role="radio" aria-checked="false" data-state="1"><i style="--c:var(--amber)"></i>Bearing wear</button>
+        <button class="chip" role="radio" aria-checked="false" data-state="2"><i style="--c:var(--orange)"></i>Overheating</button>
+        <button class="chip" role="radio" aria-checked="false" data-state="3"><i style="--c:var(--red)"></i>Electrical fault</button>
+      </div>
+
+      <label class="range" id="sevWrap">
+        <span>Fault severity <b id="sevOut">0.70</b></span>
+        <input type="range" id="sev" min="0.15" max="1" step="0.05" value="0.7">
+      </label>
+
+      <div class="readout">
+        <div class="gauge" id="gauge">
+          <svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="60" class="trk"/><circle cx="70" cy="70" r="60" class="bar" id="gaugeBar"/></svg>
+          <div class="gauge-in"><b id="vhiNum">--</b><small>Vehicle health</small></div>
+        </div>
+        <dl class="facts">
+          <div><dt>Alarm</dt><dd id="alarmOut">--</dd></div>
+          <div><dt>Fault</dt><dd id="faultOut">--</dd></div>
+          <div><dt>Confidence</dt><dd id="confOut">--</dd></div>
+        </dl>
+      </div>
+
+      <div class="why">
+        <h3>Why it decided that</h3>
+        <ul id="whyList"></ul>
+      </div>
+
+      <div class="scope-grid compact" id="scopeB"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PREDICT -->
+<section id="predict" class="scene wide-scene" data-key="predict">
+  <div class="bigword" data-speed="-50" aria-hidden="true">how long</div>
+  <div class="col">
+    <h2>How long until it fails?</h2>
+    <p class="lead">Health falls cycle by cycle. VEHIXAI fits 200 bootstrap trend lines and reads off when each one crosses the end-of-life line at 20. You get a range, not a guess.</p>
+    <div class="panel chart-panel">
+      <div class="chart-head">
+        <label class="range inline"><span>Today is cycle <b id="cycOut">187</b></span>
+          <input type="range" id="cyc" min="60" max="270" step="1" value="187"></label>
+      </div>
+      <canvas id="rulChart" aria-label="Vehicle health index over time with predicted failure window"></canvas>
+      <div class="rul-read" id="rulRead"></div>
+    </div>
+  </div>
+</section>
+
+<!-- DECIDE -->
+<section id="decide" class="scene" data-key="decide">
+  <div class="bigword" data-speed="-30" aria-hidden="true">act</div>
+  <div class="col col-left">
+    <h2>Then it tells you what to do.</h2>
+    <p class="lead">Risk is the chance of failure times how severe it would be, discounted by how easy it is to detect. If the safest-case life estimate drops under 30 cycles, VEHIXAI skips the ladder and says act now.</p>
+    <div class="panel decide-panel">
+      <label class="range">
+        <span>How severe is this failure? (FMEA) <b id="fmeaOut">8</b> / 10</span>
+        <input type="range" id="fmea" min="1" max="10" step="1" value="8">
+      </label>
+      <ol class="ladder" id="ladder">
+        <li data-a="MONITOR"><b>Monitor</b><span>Keep watching. Nothing to do yet.</span></li>
+        <li data-a="INSPECT"><b>Inspect</b><span>Send someone to take a look.</span></li>
+        <li data-a="PREVENTIVE MAINTENANCE"><b>Preventive maintenance</b><span>Schedule a repair before it escalates.</span></li>
+        <li data-a="IMMEDIATE ACTION"><b>Immediate action</b><span>Take it out of service.</span></li>
+      </ol>
+      <p class="note" id="riskNote"></p>
+    </div>
+  </div>
+</section>
+
+<!-- PROOF -->
+<section id="proof" class="scene wide-scene" data-key="proof">
+  <div class="bigword" data-speed="-40" aria-hidden="true">tested</div>
+  <div class="col">
+    <h2>Tested, and honest about it.</h2>
+    <p class="lead">Numbers below come from a held-out set of 540 simulated sensor windows. They show the code works. They are not a promise about real vehicles.</p>
+    <div class="stats" id="stats">
+      <div class="stat"><b data-k="anomaly_recall">0</b><span>of faults caught early</span></div>
+      <div class="stat"><b data-k="false_alarm_rate">0</b><span>false alarms on healthy runs</span></div>
+      <div class="stat"><b data-k="diag_accuracy">0</b><span>of faults named correctly</span></div>
+      <div class="stat"><b data-k="diag_macro_f1" data-dec="3">0</b><span>macro F1 across four classes</span></div>
+    </div>
+    <div class="panel confusion-panel">
+      <h3>What it got right and wrong</h3>
+      <div class="confusion" id="confusion"></div>
+      <p class="note">Rows are the true condition, columns are what VEHIXAI said. A bright diagonal means correct calls.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="outro" data-key="outro" id="outro">
+  <h2 class="outro-title">Built to be trusted, not just impressive.</h2>
+  <p class="outro-sub">VEHIXAI · Algorithms for Integrated Vehicle Health Management</p>
+  <div class="credits">
+    <div><small>Team</small><p>Srujan V Gowda<br>Vikas R<br>Shetty Rithesh Santhosh<br>Shashidhar</p></div>
+    <div><small>Guide</small><p>Dr. Arunakumari B N</p></div>
+    <div><small>Institution</small><p>BMS Institute of Technology and Management<br>Visvesvaraya Technological University</p></div>
+  </div>
+  <p class="fine">Prototype on synthetic data. Not validated on real hardware.</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<script src="scene2.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,2 +1,6 @@
 # VEHIXAI
 VEHIXAI is an explainable, uncertainty-aware AI framework for Integrated Vehicle Health Management, combining machine learning, signal processing and multi-sensor analytics to detect faults early, assess vehicle health, predict Remaining Useful Life (RUL), and drive risk-based predictive maintenance for safer, more reliable vehicles.
+Interactive Web Interface
+VEHIXAI provides an interactive web interface for visualizing vehicle health information, monitoring sensor readings, exploring diagnostic results, and understanding predictive maintenance recommendations. The interface presents relevant system information in a structured and user-friendly format, allowing users to interact with different monitoring and diagnostic features.
+To launch the web application, install the required dependencies using pip install -r requirements.txt and execute python web/server.py. Once the server starts, access the application through http://localhost:5000.
+The existing Streamlit dashboard is also available through streamlit run app/dashboard.py.
