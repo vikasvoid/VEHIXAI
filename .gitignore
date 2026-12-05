@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# Local benchmark datasets - do not commit
+/data/
+train_FD001.txt
