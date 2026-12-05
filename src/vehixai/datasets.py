@@ -167,7 +167,7 @@ def split_by_unit(
         raise ValueError("test_frac must be between 0 and 1")
     if "unit" not in df.columns:
         raise ValueError("Dataset must contain a 'unit' column")
-    units = pd.unique(df["unit"].dropna())
+    units = df["unit"].dropna().unique().tolist()
     if len(units) < 2:
         raise ValueError("At least two units are required for a train/test split")
 
