@@ -28,10 +28,14 @@
     <a href="#sense">Sense</a>
     <a href="#pipeline">Pipeline</a>
     <a href="#diagnose">Diagnose</a>
+    <a href="#lab">Test bench</a>
     <a href="#predict">Predict</a>
     <a href="#decide">Decide</a>
     <a href="#proof">Proof</a>
+    <a href="#ensemble">Ensemble</a>
+    <a href="#viva">Viva</a>
   </nav>
+  <span class="tests-pill" title="Automated verification suite"><i></i><span data-tests-label>11/11 tests passing</span></span>
 </header>
 
 <main>
@@ -52,9 +56,9 @@
 <section id="sense" class="scene" data-key="sense">
   <div class="bigword" data-speed="-30" aria-hidden="true">listen</div>
   <div class="col col-left">
-    <h2>Four sensors. 400 readings per sensor every two seconds.</h2>
-<p class="lead" id="senseLead">Vibration, temperature, voltage and current streams each provide 200 readings per second. VEHIXAI filters unwanted noise using a Kalman filter. It then extracts 15 numerical features from each two-second window for further analysis.</p>
-<div class="scope panel" id="scopePanelA">
+    <h2>Four sensors. Four hundred readings each, every two seconds.</h2>
+    <p class="lead" id="senseLead">Vibration, temperature, voltage and current stream in at 200 readings a second. VEHIXAI cleans the noise with a Kalman filter, then squeezes each two-second window into 15 numbers a model can reason about.</p>
+    <div class="scope panel" id="scopePanelA">
       <div class="scope-head"><span>Raw sensor window</span><button class="btn ghost" data-action="reseed">New reading</button></div>
       <div class="scope-grid" id="scopeA"></div>
       <p class="note">Dotted line is what a healthy vehicle looks like. Pick a fault further down and watch these traces move.</p>
@@ -120,6 +124,100 @@
   </div>
 </section>
 
+<!-- TEST BENCH (live diagnostics, interactive sensor controls) -->
+<section id="lab" class="scene wide-scene" data-key="lab">
+  <div class="bigword" data-speed="-40" aria-hidden="true">drive it</div>
+  <div class="col">
+    <h2>Take the controls of the sensors.</h2>
+    <p class="lead">Pick a scenario or drag the four sensor sliders yourself. The oscilloscope, health score, ensemble vote and SHAP explanation all react at once, and so does the machine behind this page.</p>
+
+    <div class="panel bench">
+      <div class="bench-bar">
+        <div class="chips" role="radiogroup" aria-label="Scenario preset" id="labPresets">
+          <button class="chip on" role="radio" aria-checked="true" data-preset="healthy"><i style="--c:var(--green)"></i>Healthy vehicle</button>
+          <button class="chip" role="radio" aria-checked="false" data-preset="bearing_wear"><i style="--c:var(--amber)"></i>Bearing wear</button>
+          <button class="chip" role="radio" aria-checked="false" data-preset="overheating"><i style="--c:var(--orange)"></i>Overheating</button>
+          <button class="chip" role="radio" aria-checked="false" data-preset="electrical_fault"><i style="--c:var(--red)"></i>Electrical fault</button>
+        </div>
+        <div class="bench-actions">
+          <button class="btn ghost" id="labRandom">Randomize</button>
+          <button class="btn ghost" id="labReset">Reset</button>
+        </div>
+      </div>
+
+      <div class="bench-grid">
+        <div class="bench-left">
+          <div class="scope-head"><span>4-channel live sensor telemetry</span><button class="btn ghost" id="labPause">Pause</button></div>
+          <div class="ch scope-one"><canvas id="labScope" aria-label="Live four-channel oscilloscope"></canvas></div>
+          <div class="legend">
+            <span><i style="background:#6f9bff"></i>Vibration (g)</span>
+            <span><i style="background:#ff8a3d"></i>Temperature (°C)</span>
+            <span><i style="background:#ffc857"></i>Voltage (V)</span>
+            <span><i style="background:#4ff2bf"></i>Current (A)</span>
+          </div>
+
+          <div class="sliders">
+            <label class="range"><span>Vibration RMS <code>vib_rms</code> <b id="labValVib">0.42 g</b></span><input type="range" id="labVib" min="0.1" max="3" step="0.02" value="0.42"></label>
+            <label class="range"><span>Temperature mean <code>temp_mean</code> <b id="labValTemp">68.0 °C</b></span><input type="range" id="labTemp" min="40" max="130" step="0.5" value="68"></label>
+            <label class="range"><span>Voltage mean <code>volt_mean</code> <b id="labValVolt">13.8 V</b></span><input type="range" id="labVolt" min="9" max="16.5" step="0.1" value="13.8"></label>
+            <label class="range"><span>Current mean <code>curr_mean</code> <b id="labValCurr">18.5 A</b></span><input type="range" id="labCurr" min="5" max="65" step="0.5" value="18.5"></label>
+          </div>
+        </div>
+
+        <div class="bench-right">
+          <div class="readout">
+            <div class="gauge"><svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="60" class="trk"/><circle cx="70" cy="70" r="60" class="bar" id="labGaugeBar"/></svg>
+              <div class="gauge-in"><b id="labScore">92</b><small>Health score / 100</small></div></div>
+            <dl class="facts">
+              <div><dt>Predicted class</dt><dd id="labClass">Healthy</dd></div>
+              <div><dt>Conformal RUL (90%)</dt><dd id="labRul">-- cycles</dd></div>
+            </dl>
+          </div>
+          <p class="action-banner" id="labAction"></p>
+          <h3 class="mini-h">Soft-voting ensemble probabilities <small>RF + XGBoost</small></h3>
+          <div class="prob-list" id="labProbs"></div>
+        </div>
+      </div>
+
+      <div class="why bench-shap">
+        <h3>Local SHAP: why this prediction? <small id="labShapSummary"></small></h3>
+        <div class="shap-chart" id="labLocalShap"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SHAP & FEATURES -->
+<section id="explain" class="scene wide-scene" data-key="explain">
+  <div class="bigword" data-speed="-30" aria-hidden="true">why</div>
+  <div class="col">
+    <h2>Open the black box.</h2>
+    <p class="lead">SHAP gives every one of the 15 sensor features a push toward or away from a diagnosis. Inspect any class, see which features matter across the whole dataset, and watch the live feature values against their normal ranges.</p>
+    <div class="two-up">
+      <div class="panel">
+        <div class="panel-head"><h3>Class-specific SHAP inspector</h3>
+          <select id="labShapClass" class="select" aria-label="SHAP class">
+            <option value="healthy">Class: Healthy</option>
+            <option value="bearing_wear">Class: Bearing wear</option>
+            <option value="overheating">Class: Overheating</option>
+            <option value="electrical_fault">Class: Electrical fault</option>
+          </select></div>
+        <div class="shap-chart" id="labClassShap"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Global SHAP importance (top 10)</h3><small>mean |SHAP| across dataset</small></div>
+        <div class="prob-list" id="labGlobalShap"></div>
+      </div>
+    </div>
+    <div class="panel table-panel">
+      <div class="panel-head"><h3>15 extracted sensor features (live)</h3><small>computed from the 4 raw channels</small></div>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Feature</th><th>Channel</th><th>Value now</th><th>Normal range</th><th>Status</th></tr></thead>
+        <tbody id="labFeatures"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
 <!-- PREDICT -->
 <section id="predict" class="scene wide-scene" data-key="predict">
   <div class="bigword" data-speed="-50" aria-hidden="true">how long</div>
@@ -179,6 +277,74 @@
   </div>
 </section>
 
+<!-- ENSEMBLE & TESTS -->
+<section id="ensemble" class="scene wide-scene" data-key="ensemble">
+  <div class="bigword" data-speed="-40" aria-hidden="true">align</div>
+  <div class="col">
+    <h2>Two models. One vote. Columns aligned.</h2>
+    <p class="lead">Random Forest and XGBoost can store their class columns in different orders. VEHIXAI aligns both by class label before averaging, so Overheating is never mixed up with Bearing wear. Slide the weight to see the vote change.</p>
+    <div class="two-up">
+      <div class="panel">
+        <div class="panel-head"><h3>Soft voting</h3><small>canonical class order enforced</small></div>
+        <label class="range"><span>XGBoost <b id="labWx">50%</b> · Random Forest <b id="labWr">50%</b></span><input type="range" id="labWeight" min="0" max="100" step="5" value="50"></label>
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Canonical class</th><th>Random Forest</th><th>XGBoost</th><th>Final vote</th></tr></thead>
+          <tbody id="labEnsemble"></tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>4×4 confusion matrix</h3><small>synthetic validation</small></div>
+        <div class="confusion" id="labConfusion"></div>
+        <p class="note">Evaluation uses VEHIXAI's synthetic sensor generator to verify the pipeline, SHAP handling and ensemble alignment. It is not real-world vehicle telemetry.</p>
+      </div>
+    </div>
+    <div class="panel tests-panel">
+      <div class="panel-head"><h3>Automated verification suite</h3><span class="tests-pill solid"><i></i><span data-tests-label>11/11 tests passing</span></span></div>
+      <ul class="tests">
+        <li><b>test_xgb.py</b><span>Binary and multiclass XGBoost training, canonical class order, local and global SHAP.</span></li>
+        <li><b>test_ensemble.py</b><span>Random Forest and XGBoost column alignment by class label before soft voting.</span></li>
+        <li><b>test_pipeline.py</b><span>End-to-end feature extraction, health score, RUL and the decision engine.</span></li>
+        <li><b>test_evaluate.py and test_web.py</b><span>Metrics, baselines, dataset loaders and the web routes behind this page.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- VIVA GUIDE -->
+<section id="viva" class="scene wide-scene" data-key="viva">
+  <div class="bigword" data-speed="-30" aria-hidden="true">viva</div>
+  <div class="col">
+    <h2>Ready for the viva.</h2>
+    <p class="lead">The five stages in one line each, a two-minute demo script, and the questions a teacher is most likely to ask.</p>
+    <div class="flow" aria-label="Five-stage pipeline">
+      <div><b>1</b><strong>Sensor input</strong><p>Vibration, temperature, voltage, current</p></div>
+      <div><b>2</b><strong>15 features</strong><p>RMS, mean, std, peak, crest factor</p></div>
+      <div><b>3</b><strong>RF + XGBoost</strong><p>Aligned soft-voting ensemble</p></div>
+      <div><b>4</b><strong>SHAP</strong><p>Local and global attribution</p></div>
+      <div><b>5</b><strong>Action + RUL</strong><p>Health score and conformal interval</p></div>
+    </div>
+    <div class="two-up">
+      <div class="panel">
+        <h3>Two-minute live demo</h3>
+        <ol class="script">
+          <li><b>Start on Healthy vehicle.</b> Point out the 90+ health score, the steady waveforms and the green action line.</li>
+          <li><b>Click Bearing wear.</b> Vibration jumps, the prediction flips, and local SHAP puts <code>vib_rms</code> and <code>vib_peak</code> on top.</li>
+          <li><b>Scroll to Ensemble.</b> Drag the XGBoost weight to show both models aligned by class label before the vote.</li>
+          <li><b>Be upfront about data.</b> The passing tests verify the integration on VEHIXAI's synthetic sensor dataset.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>Teacher Q&amp;A</h3>
+        <div class="qa">
+          <details open><summary>Why XGBoost alongside Random Forest?</summary><p>Random Forest builds independent trees in parallel, which lowers variance. XGBoost builds trees one after another to fix earlier mistakes, which lowers bias. Averaging them with aligned soft voting gives better calibrated fault probabilities.</p></details>
+          <details><summary>What does SHAP actually tell us?</summary><p>SHAP gives each of the 15 features a positive or negative contribution to one specific prediction. It explains why the model flagged a fault, which makes the system transparent for a mechanic. It shows influence on the model, not proof of physical cause.</p></details>
+          <details><summary>Why was probability alignment needed?</summary><p>Classifiers can keep class labels in different internal column orders. Aligning both probability matrices by canonical class label guarantees we never average the Overheating probability with the Bearing wear one.</p></details>
+          <details><summary>Does it handle binary and multiclass SHAP?</summary><p>Yes. <code>xgb_diagnoser.py</code> normalizes SHAP output for 2-class and 4-class models, so downstream explanations always receive the same feature-by-feature structure.</p></details>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 </main>
 
 <footer class="outro" data-key="outro" id="outro">
@@ -196,5 +362,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
 <script src="scene2.js"></script>
 <script src="app.js"></script>
+<script src="lab.js"></script>
 </body>
 </html>

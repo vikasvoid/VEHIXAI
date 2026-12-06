@@ -33,3 +33,10 @@ def test_rul_and_meta(client):
     lo, med, hi = r["bands"]["187"]
     assert lo <= med <= hi
     assert 0.9 < client.get("/api/meta").get_json()["metrics"]["diag_accuracy"] <= 1.0
+
+
+def test_test_bench_sections_present(client):
+    html = client.get("/").get_data(as_text=True)
+    for sid in ("lab", "explain", "ensemble", "viva"):
+        assert f'id="{sid}"' in html
+    assert client.get("/lab.js").status_code == 200

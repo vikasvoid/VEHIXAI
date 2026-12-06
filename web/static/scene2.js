@@ -178,12 +178,16 @@
     sense:    { cam: [0, .6, 8.8],  pos: [1.9, -.2, 0], rot: [.15, -.80, .15],  sc: .66,  op: 1,   as: 1 },
     pipeline: { cam: [0, 0, 11],    pos: [0, 2.6, -3],  rot: [.20, .80, 0],    sc: .62,  op: .45, as: .45 },
     diagnose: { cam: [0, .3, 7.8],  pos: [1.9, 0, 0],   rot: [.12, -.75, 0],   sc: .78,  op: 1,   as: 1 },
+    lab:      { cam: [0, .2, 10.5], pos: [0, 3.2, -4.5],rot: [.22, -.40, 0],   sc: .66,  op: .34, as: .5 },
+    explain:  { cam: [0, 0, 11.5],  pos: [0, -3.0, -5], rot: [.18, .35, 0],    sc: .66,  op: .26, as: .35 },
     predict:  { cam: [0, 0, 12],    pos: [0, 3.3, -5],  rot: [.30, 1.20, 0],   sc: .7,   op: .28, as: .3 },
     decide:   { cam: [0, .4, 8.4],  pos: [2.0, 0, -.5], rot: [.10, .50, 0],    sc: .9,   op: .85, as: .9 },
     proof:    { cam: [0, 0, 12],    pos: [0, 3.1, -6],  rot: [.20, 1.60, 0],   sc: .7,   op: .22, as: .25 },
+    ensemble: { cam: [0, 0, 11.5],  pos: [0, 3.0, -5],  rot: [.25, 2.0, 0],    sc: .66,  op: .26, as: .35 },
+    viva:     { cam: [0, .1, 11],   pos: [0, -2.8, -4.5],rot: [.18, -1.4, 0],  sc: .66,  op: .3,  as: .4 },
     outro:    { cam: [0, .2, 8.4],  pos: [0, 0, 0],     rot: [.20, -2.20, 0],  sc: 1.1,  op: 1,   as: 1 },
   };
-  const order = ["hero", "sense", "pipeline", "diagnose", "predict", "decide", "proof", "outro"];
+  const order = ["hero", "sense", "pipeline", "diagnose", "lab", "explain", "predict", "decide", "proof", "ensemble", "viva", "outro"];
   let centers = [];
   function measure() {
     centers = order.map((k) => {
