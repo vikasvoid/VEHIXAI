@@ -1,8 +1,5 @@
-"""Synthetic demo signals and shared tabular diagnosis-data helpers."""
-from pathlib import Path
-
+"""L1: synthetic multi-sensor data (vibration, temperature, voltage, current)."""
 import numpy as np
-import pandas as pd
 
 FS = 200          # Hz
 DUR = 2.0         # seconds per window
@@ -37,56 +34,3 @@ def make_dataset(n_healthy=900, n_fault=300, seed=42):
         for _ in range(n_fault):
             X.append(make_window(c, rng.uniform(0.15, 1.0), rng)); y.append(c)
     return np.array(X), np.array(y)
-
-
-def make_sample_dataset(seed=42):
-    """Return a small, reproducible set of raw windows for demos and tests."""
-    return make_dataset(n_healthy=4, n_fault=2, seed=seed)
-
-
-def make_feature_dataset(windows, labels):
-    """Extract the canonical named features shared by diagnosis estimators."""
-    from .features import FEATURE_NAMES, extract_all
-
-    values = np.asarray(windows)
-    target = np.asarray(labels)
-    if values.ndim != 3 or values.shape[0] == 0:
-        raise ValueError("windows must be a non-empty three-dimensional array")
-    if target.ndim != 1 or len(target) != len(values):
-        raise ValueError("labels must contain one target per window")
-
-    features = extract_all(values)
-    return (
-        pd.DataFrame(features, columns=FEATURE_NAMES),
-        pd.Series(target, name="target"),
-    )
-
-
-def load_feature_csv(
-    path: str | Path, target_column: str = "target"
-) -> tuple[pd.DataFrame, pd.Series]:
-    """Load canonical model features, dropping incomplete/exact duplicate rows.
-
-    The returned DataFrame always uses ``features.FEATURE_NAMES`` ordering,
-    which keeps Random Forest and XGBoost inputs structurally identical.
-    """
-    from .features import FEATURE_NAMES
-
-    if target_column in FEATURE_NAMES:
-        raise ValueError("target_column must not be a feature name")
-    frame = pd.read_csv(path)
-    required = [*FEATURE_NAMES, target_column]
-    missing = set(required).difference(frame.columns)
-    if missing:
-        raise ValueError(f"Feature dataset is missing required columns: {sorted(missing)}")
-
-    frame = frame.loc[:, required].drop_duplicates().copy()
-    for column in FEATURE_NAMES:
-        frame[column] = pd.to_numeric(frame[column], errors="coerce")
-    frame.loc[:, FEATURE_NAMES] = frame.loc[:, FEATURE_NAMES].replace(
-        [np.inf, -np.inf], np.nan
-    )
-    frame = frame.dropna(subset=required).reset_index(drop=True)
-    if frame.empty:
-        raise ValueError("Feature dataset contains no complete records")
-    return frame.loc[:, FEATURE_NAMES], frame[target_column].rename("target")
